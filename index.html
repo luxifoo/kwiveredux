@@ -2785,6 +2785,56 @@ function normalizeUserData(id, data) {
   };
 }
 
+function loadSavedThemePreference() {
+  try {
+    const saved = localStorage.getItem("kwive_theme");
+    if (saved === "system" || saved === "light" || saved === "dark") {
+      selectedTheme = saved;
+    }
+  } catch (err) {}
+}
+
+function syncHeaderAuthUI() {
+  const isLoggedIn = !!currentUser;
+  if (headerSigninBtn) {
+    headerSigninBtn.style.display = isLoggedIn ? "none" : "inline-flex";
+  }
+  if (headerAdminBtn) {
+    const canAdmin = isLoggedIn && hasAdminAccess(currentUser);
+    headerAdminBtn.style.display = canAdmin ? "inline-flex" : "none";
+    headerAdminBtn.classList.toggle("active-admin", canAdmin && adminPanelOpen);
+  }
+  if (headerUploadBtn) {
+    headerUploadBtn.style.display = isLoggedIn ? "inline-flex" : "none";
+  }
+  if (headerNotifBtn) {
+    headerNotifBtn.style.display = isLoggedIn ? "inline-flex" : "none";
+  }
+  if (headerChannelBtn) {
+    headerChannelBtn.style.display = isLoggedIn ? "inline-flex" : "none";
+  }
+  if (isLoggedIn) {
+    const pfpUrl = currentUser.pfp || DEFAULT_PFP_URL;
+    if (headerChannelPfp) {
+      headerChannelPfp.src = pfpUrl;
+    }
+    if (channelMenuPfp) {
+      channelMenuPfp.src = pfpUrl;
+    }
+    if (channelMenuName) {
+      channelMenuName.textContent = currentUser.channelName || currentUser.username || "";
+    }
+    if (channelMenuEmail) {
+      channelMenuEmail.textContent = currentUser.email || "";
+    }
+    renderNotificationsUI();
+  } else {
+    if (notifBadge) {
+      notifBadge.style.display = "none";
+    }
+  }
+}
+
 function resolveDarkMode() {
   if (selectedTheme === "dark") {
     return true;
@@ -2807,6 +2857,9 @@ function applyLogos(isDark) {
 
 function applyTheme(themeValue) {
   selectedTheme = themeValue;
+  try {
+    localStorage.setItem("kwive_theme", selectedTheme);
+  } catch (err) {}
   const isDark = resolveDarkMode();
   document.body.classList.toggle("dark-theme", isDark);
   applyLogos(isDark);
@@ -7162,7 +7215,8 @@ const initialIsNav = navItems.some(function(item) {
 });
 
 fetchIpCountry();
-applyTheme("system");
+loadSavedThemePreference();
+applyTheme(selectedTheme);
 applyLanguage("en");
 restoreRememberedSession().then(function() {
   syncHeaderAuthUI();
