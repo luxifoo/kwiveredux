@@ -1527,9 +1527,29 @@ body.dark-theme .comment-node.pinned-comment {
   color: #333333;
   border-radius: 2px;
 }
+.creator-name-highlight {
+  background-color: #e0f0ff;
+  color: #0f568c;
+  padding: 1px 6px;
+  border-radius: 2px;
+  border: 1px solid #9ecaf2;
+}
 body.dark-theme .creator-badge {
   background-color: #383838;
   color: #dddddd;
+}
+body.dark-theme .creator-name-highlight {
+  background-color: #16324a;
+  color: #7cc4ff;
+  border-color: #2b5a82;
+}
+.comment-author-trigger {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.comment-author-trigger:hover .comment-author-label {
+  text-decoration: underline;
 }
 .pinned-label {
   font-size: 11px;
@@ -4895,11 +4915,29 @@ async function renderPageView(pageKey) {
     addPlBtn.innerHTML = '<span class="md-icon" style="font-size: 16px;">playlist_add</span>';
 
     likeBtn.addEventListener("click", async function() {
-      vidData.likes = (Number(vidData.likes) || 0) + 1;
-      likeBtn.innerHTML = '<span class="md-icon" style="font-size: 16px;">thumb_up</span><span>' + vidData.likes + '</span>';
-      likeBtn.classList.add("active");
-      await setDoc(doc(db, "videos", vidData.id), { likes: vidData.likes }, { merge: true });
-      if (currentUser) {
+      if (!currentUser) {
+        navigateTo("signin", "/signin", false);
+        return;
+      }
+      vidData.likedBy = Array.isArray(vidData.likedBy) ? vidData.likedBy : [];
+      vidData.dislikedBy = Array.isArray(vidData.dislikedBy) ? vidData.dislikedBy : [];
+
+      const alreadyLiked = vidData.likedBy.includes(currentUser.id);
+      if (alreadyLiked) {
+        vidData.likedBy = vidData.likedBy.filter(function(uid) { return uid !== currentUser.id; });
+        vidData.likes = Math.max(0, (Number(vidData.likes) || 0) - 1);
+        likeBtn.classList.remove("active");
+        currentUser.likedVideos = currentUser.likedVideos.filter(function(x) { return x.id !== vidData.id; });
+      } else {
+        if (vidData.dislikedBy.includes(currentUser.id)) {
+          vidData.dislikedBy = vidData.dislikedBy.filter(function(uid) { return uid !== currentUser.id; });
+          vidData.dislikes = Math.max(0, (Number(vidData.dislikes) || 0) - 1);
+          dislikeBtn.classList.remove("active");
+          dislikeBtn.innerHTML = '<span class="md-icon" style="font-size: 16px;">thumb_down</span><span>' + vidData.dislikes + '</span>';
+        }
+        vidData.likedBy.push(currentUser.id);
+        vidData.likes = (Number(vidData.likes) || 0) + 1;
+        likeBtn.classList.add("active");
         currentUser.likedVideos = currentUser.likedVideos.filter(function(x) { return x.id !== vidData.id; });
         currentUser.likedVideos.push({
           id: vidData.id,
@@ -4907,19 +4945,61 @@ async function renderPageView(pageKey) {
           thumbnail: vidData.thumbnail,
           channelName: vidData.channelName
         });
-        await setDoc(doc(db, "users", currentUser.id), { likedVideos: currentUser.likedVideos }, { merge: true });
+        await pushNotificationToUser(vidData.ownerId, currentUser.id, currentUser.channelName + " liked \"" + vidData.title + "\"", vidData.id);
       }
-      const actorName = currentUser ? currentUser.channelName : "Someone";
-      const actorId = currentUser ? currentUser.id : null;
-      await pushNotificationToUser(vidData.ownerId, actorId, actorName + " liked \"" + vidData.title + "\"", vidData.id);
+
+      likeBtn.innerHTML = '<span class="md-icon" style="font-size: 16px;">thumb_up</span><span>' + vidData.likes + '</span>';
+      await setDoc(doc(db, "videos", vidData.id), {
+        likes: vidData.likes,
+        dislikes: vidData.dislikes,
+        likedBy: vidData.likedBy,
+        dislikedBy: vidData.dislikedBy
+      }, { merge: true });
+      await setDoc(doc(db, "users", currentUser.id), { likedVideos: currentUser.likedVideos }, { merge: true });
     });
 
     dislikeBtn.addEventListener("click", async function() {
-      vidData.dislikes = (Number(vidData.dislikes) || 0) + 1;
+      if (!currentUser) {
+        navigateTo("signin", "/signin", false);
+        return;
+      }
+      vidData.likedBy = Array.isArray(vidData.likedBy) ? vidData.likedBy : [];
+      vidData.dislikedBy = Array.isArray(vidData.dislikedBy) ? vidData.dislikedBy : [];
+
+      const alreadyDisliked = vidData.dislikedBy.includes(currentUser.id);
+      if (alreadyDisliked) {
+        vidData.dislikedBy = vidData.dislikedBy.filter(function(uid) { return uid !== currentUser.id; });
+        vidData.dislikes = Math.max(0, (Number(vidData.dislikes) || 0) - 1);
+        dislikeBtn.classList.remove("active");
+      } else {
+        if (vidData.likedBy.includes(currentUser.id)) {
+          vidData.likedBy = vidData.likedBy.filter(function(uid) { return uid !== currentUser.id; });
+          vidData.likes = Math.max(0, (Number(vidData.likes) || 0) - 1);
+          likeBtn.classList.remove("active");
+          likeBtn.innerHTML = '<span class="md-icon" style="font-size: 16px;">thumb_up</span><span>' + vidData.likes + '</span>';
+          currentUser.likedVideos = currentUser.likedVideos.filter(function(x) { return x.id !== vidData.id; });
+          await setDoc(doc(db, "users", currentUser.id), { likedVideos: currentUser.likedVideos }, { merge: true });
+        }
+        vidData.dislikedBy.push(currentUser.id);
+        vidData.dislikes = (Number(vidData.dislikes) || 0) + 1;
+        dislikeBtn.classList.add("active");
+      }
+
       dislikeBtn.innerHTML = '<span class="md-icon" style="font-size: 16px;">thumb_down</span><span>' + vidData.dislikes + '</span>';
-      dislikeBtn.classList.add("active");
-      await setDoc(doc(db, "videos", vidData.id), { dislikes: vidData.dislikes }, { merge: true });
+      await setDoc(doc(db, "videos", vidData.id), {
+        likes: vidData.likes,
+        dislikes: vidData.dislikes,
+        likedBy: vidData.likedBy,
+        dislikedBy: vidData.dislikedBy
+      }, { merge: true });
     });
+
+    if (currentUser && Array.isArray(vidData.likedBy) && vidData.likedBy.includes(currentUser.id)) {
+      likeBtn.classList.add("active");
+    }
+    if (currentUser && Array.isArray(vidData.dislikedBy) && vidData.dislikedBy.includes(currentUser.id)) {
+      dislikeBtn.classList.add("active");
+    }
 
     addPlBtn.addEventListener("click", function() {
       openPlaylistModal(vidData);
@@ -4983,12 +5063,17 @@ async function renderPageView(pageKey) {
 
     const commentsList = Array.isArray(vidData.comments) ? vidData.comments : [];
     const isVideoOwner = currentUser && currentUser.id === vidData.ownerId;
+    const isAdminUser = hasAdminAccess(currentUser);
     const userPfpMap = new Map();
+    const userHandleMap = new Map();
     try {
       const usersSnap = await getDocs(collection(db, "users"));
       usersSnap.forEach(function(uDoc) {
         const uData = uDoc.data() || {};
         userPfpMap.set(uDoc.id, uData.pfp || DEFAULT_PFP_URL);
+        if (uData.username) {
+          userHandleMap.set(uDoc.id, uData.username);
+        }
       });
     } catch (err) {}
 
@@ -5002,6 +5087,16 @@ async function renderPageView(pageKey) {
       return DEFAULT_PFP_URL;
     }
 
+    function resolveCommentUsername(node) {
+      if (node && node.authorUsername) {
+        return node.authorUsername;
+      }
+      if (node && node.authorId && userHandleMap.has(node.authorId)) {
+        return userHandleMap.get(node.authorId);
+      }
+      return "";
+    }
+
     function sortCommentArray(arr) {
       const copy = arr.slice();
       if (commentSortMode === "newest") {
@@ -5010,6 +5105,19 @@ async function renderPageView(pageKey) {
         copy.sort(function(a, b) { return (Number(b.likes) || 0) - (Number(a.likes) || 0); });
       }
       return copy;
+    }
+
+    function deleteCommentById(nodes, targetId) {
+      for (let i = 0; i < nodes.length; i++) {
+        if (nodes[i].id === targetId) {
+          nodes.splice(i, 1);
+          return true;
+        }
+        if (Array.isArray(nodes[i].replies) && deleteCommentById(nodes[i].replies, targetId)) {
+          return true;
+        }
+      }
+      return false;
     }
 
     function renderCommentThread(nodes, container, isRootLevel) {
@@ -5043,17 +5151,50 @@ async function renderPageView(pageKey) {
         authorLine.style.fontSize = "12px";
         authorLine.style.fontWeight = "bold";
 
+        const isCreatorComment = !!(cNode.authorId && cNode.authorId === vidData.ownerId);
+        const targetUsername = resolveCommentUsername(cNode);
+        const goToCommenterChannel = function(ev) {
+          ev.stopPropagation();
+          if (targetUsername) {
+            activeChannelTab = "videos";
+            activeChannelSearch = "";
+            navigateTo("channel", "/c/" + targetUsername, false);
+          }
+        };
+
         const cPfp = document.createElement("img");
         cPfp.className = "comment-pfp";
         cPfp.src = resolveCommentPfp(cNode);
         cPfp.alt = (cNode.author || "Viewer") + " avatar";
+        if (targetUsername) {
+          cPfp.style.cursor = "pointer";
+          cPfp.addEventListener("click", goToCommenterChannel);
+        }
         authorLine.appendChild(cPfp);
 
-        const authorText = document.createElement("span");
-        authorText.textContent = (cNode.author || "Viewer") + " • " + formatDateLabel(cNode.createdAt);
-        authorLine.appendChild(authorText);
+        const authorTrigger = document.createElement("span");
+        authorTrigger.className = "comment-author-trigger";
+        if (targetUsername) {
+          authorTrigger.addEventListener("click", goToCommenterChannel);
+        }
 
-        if (cNode.authorId && cNode.authorId === vidData.ownerId) {
+        const authorText = document.createElement("span");
+        authorText.className = "comment-author-label" + (isCreatorComment ? " creator-name-highlight" : "");
+        authorText.textContent = cNode.author || "Viewer";
+        authorTrigger.appendChild(authorText);
+
+        const cTick = createVerifiedTickIfNeeded(cNode.authorId);
+        if (cTick) {
+          authorTrigger.appendChild(cTick);
+        }
+
+        authorLine.appendChild(authorTrigger);
+
+        const dateText = document.createElement("span");
+        dateText.textContent = "• " + formatDateLabel(cNode.createdAt);
+        authorLine.appendChild(dateText);
+
+        if (isCreatorComment) {
           const crBadge = document.createElement("span");
           crBadge.className = "creator-badge";
           crBadge.textContent = "Creator";
@@ -5064,6 +5205,14 @@ async function renderPageView(pageKey) {
         bodyLine.style.fontSize = "12px";
         bodyLine.style.margin = "3px 0 6px 0";
         bodyLine.textContent = cNode.text || "";
+        if (cNode.edited) {
+          const edSpan = document.createElement("span");
+          edSpan.className = "thumb-meta";
+          edSpan.style.display = "inline";
+          edSpan.style.marginLeft = "5px";
+          edSpan.textContent = "(edited)";
+          bodyLine.appendChild(edSpan);
+        }
 
         const btnBar = document.createElement("div");
         btnBar.style.display = "flex";
@@ -5112,6 +5261,84 @@ async function renderPageView(pageKey) {
           btnBar.appendChild(pinBtn);
         }
 
+        const isCommentAuthor = !!(currentUser && currentUser.id === cNode.authorId);
+        const canEditComment = isCommentAuthor || isAdminUser;
+        const canDeleteComment = isCommentAuthor || isVideoOwner || isAdminUser;
+
+        if (canEditComment) {
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "auth-small-link";
+          editBtn.textContent = "Edit";
+          editBtn.addEventListener("click", function() {
+            if (item.querySelector(".edit-comment-box")) {
+              return;
+            }
+            const editBox = document.createElement("div");
+            editBox.className = "edit-comment-box";
+            editBox.style.display = "flex";
+            editBox.style.gap = "6px";
+            editBox.style.margin = "4px 0 6px 0";
+
+            const editInp = document.createElement("input");
+            editInp.type = "text";
+            editInp.className = "auth-input";
+            editInp.value = cNode.text || "";
+
+            const saveEditBtn = document.createElement("button");
+            saveEditBtn.type = "button";
+            saveEditBtn.className = "auth-submit-btn";
+            saveEditBtn.textContent = "Save";
+            saveEditBtn.addEventListener("click", async function() {
+              const updatedText = editInp.value.trim();
+              if (!updatedText) {
+                return;
+              }
+              cNode.text = updatedText;
+              cNode.edited = true;
+              await setDoc(doc(db, "videos", vidData.id), { comments: commentsList }, { merge: true });
+              renderCommentThread(commentsList, threadWrap, true);
+            });
+
+            const cancelEditBtn = document.createElement("button");
+            cancelEditBtn.type = "button";
+            cancelEditBtn.className = "edit-channel-btn";
+            cancelEditBtn.textContent = "Cancel";
+            cancelEditBtn.addEventListener("click", function() {
+              editBox.remove();
+            });
+
+            editBox.appendChild(editInp);
+            editBox.appendChild(saveEditBtn);
+            editBox.appendChild(cancelEditBtn);
+            item.insertBefore(editBox, btnBar);
+          });
+          btnBar.appendChild(editBtn);
+        }
+
+        if (canDeleteComment) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "auth-small-link";
+          delBtn.style.color = "#c62828";
+          delBtn.textContent = "Delete";
+          delBtn.addEventListener("click", async function() {
+            const removed = deleteCommentById(commentsList, cNode.id);
+            if (!removed) {
+              return;
+            }
+            if (vidData.pinnedCommentId === cNode.id) {
+              vidData.pinnedCommentId = "";
+            }
+            await setDoc(doc(db, "videos", vidData.id), {
+              comments: commentsList,
+              pinnedCommentId: vidData.pinnedCommentId
+            }, { merge: true });
+            renderCommentThread(commentsList, threadWrap, true);
+          });
+          btnBar.appendChild(delBtn);
+        }
+
         const repliesContainer = document.createElement("div");
 
         if (!vidData.commentsDisabled && currentUser) {
@@ -5152,11 +5379,13 @@ async function renderPageView(pageKey) {
               }
               const author = currentUser.channelName;
               const actorId = currentUser.id;
+              const actorUsername = currentUser.username;
               const actorPfp = currentUser.pfp || DEFAULT_PFP_URL;
               cNode.replies.push({
                 id: "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
                 author: author,
                 authorId: actorId,
+                authorUsername: actorUsername,
                 authorPfp: actorPfp,
                 text: txt,
                 likes: 0,
@@ -5223,11 +5452,13 @@ async function renderPageView(pageKey) {
         }
         const author = currentUser.channelName;
         const actorId = currentUser.id;
+        const actorUsername = currentUser.username;
         const actorPfp = currentUser.pfp || DEFAULT_PFP_URL;
         commentsList.unshift({
           id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
           author: author,
           authorId: actorId,
+          authorUsername: actorUsername,
           authorPfp: actorPfp,
           text: txt,
           likes: 0,
@@ -5795,7 +6026,8 @@ async function renderPageView(pageKey) {
 
         const m = document.createElement("div");
         m.className = "thumb-meta";
-        m.innerHTML = '<span class="md-icon" style="font-size: 13px;">lock</span><span>Playlist</span>';
+        const isPublicPl = cpl.visibility === "public";
+        m.innerHTML = '<span class="md-icon" style="font-size: 13px;">' + (isPublicPl ? "public" : "lock") + '</span><span>' + (isPublicPl ? "Public" : "Private") + '</span>';
 
         card.appendChild(thumb);
         card.appendChild(t);
@@ -5895,7 +6127,8 @@ async function renderPageView(pageKey) {
     mainContent.classList.add("view-top");
     const pathParts = window.location.pathname.split("/").filter(Boolean);
     const slug = (pathParts[0] === "playlist" && pathParts[1]) ? decodeURIComponent(pathParts[1]) : activePlaylistSlug;
-    const pl = (currentUser.customPlaylists || []).find(function(item) { return item.id === slug; });
+    const plIndex = (currentUser.customPlaylists || []).findIndex(function(item) { return item.id === slug; });
+    const pl = plIndex > -1 ? currentUser.customPlaylists[plIndex] : null;
 
     const wrap = document.createElement("div");
     wrap.className = "library-view";
@@ -5905,17 +6138,89 @@ async function renderPageView(pageKey) {
     h.className = "library-title";
     h.textContent = pl ? pl.name : "Playlist";
     head.appendChild(h);
+
+    if (pl) {
+      const controlsRow = document.createElement("div");
+      controlsRow.style.display = "flex";
+      controlsRow.style.gap = "8px";
+      controlsRow.style.flexWrap = "wrap";
+      controlsRow.style.alignItems = "center";
+
+      const renameInp = document.createElement("input");
+      renameInp.type = "text";
+      renameInp.className = "auth-input";
+      renameInp.style.width = "180px";
+      renameInp.value = pl.name || "";
+
+      const renameBtn = document.createElement("button");
+      renameBtn.type = "button";
+      renameBtn.className = "edit-channel-btn";
+      renameBtn.textContent = "Rename";
+      renameBtn.addEventListener("click", async function() {
+        const nextName = renameInp.value.trim();
+        if (!nextName) {
+          return;
+        }
+        pl.name = nextName;
+        await setDoc(doc(db, "users", currentUser.id), { customPlaylists: currentUser.customPlaylists }, { merge: true });
+        renderPageView("custom-playlist");
+      });
+
+      const visSelect = document.createElement("select");
+      visSelect.className = "auth-select";
+      visSelect.style.width = "110px";
+      ["private", "public"].forEach(function(mode) {
+        const opt = document.createElement("option");
+        opt.value = mode;
+        opt.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
+        if ((pl.visibility || "private") === mode) {
+          opt.selected = true;
+        }
+        visSelect.appendChild(opt);
+      });
+      visSelect.addEventListener("change", async function() {
+        pl.visibility = visSelect.value;
+        await setDoc(doc(db, "users", currentUser.id), { customPlaylists: currentUser.customPlaylists }, { merge: true });
+      });
+
+      const delPlBtn = document.createElement("button");
+      delPlBtn.type = "button";
+      delPlBtn.className = "clear-history-btn danger";
+      delPlBtn.textContent = "Delete playlist";
+      delPlBtn.addEventListener("click", async function() {
+        currentUser.customPlaylists.splice(plIndex, 1);
+        await setDoc(doc(db, "users", currentUser.id), { customPlaylists: currentUser.customPlaylists }, { merge: true });
+        navigateTo("playlists", "/playlists", true);
+      });
+
+      controlsRow.appendChild(renameInp);
+      controlsRow.appendChild(renameBtn);
+      controlsRow.appendChild(visSelect);
+      controlsRow.appendChild(delPlBtn);
+      head.appendChild(controlsRow);
+    }
+
     wrap.appendChild(head);
 
     if (pl && Array.isArray(pl.videos) && pl.videos.length > 0) {
       const list = document.createElement("div");
       list.className = "video-list";
-      pl.videos.forEach(function(vid) {
+      pl.videos.forEach(function(vid, vIdx) {
         const row = document.createElement("div");
         row.className = "video-list-row";
-        row.addEventListener("click", function() {
+        row.style.justifyContent = "space-between";
+        row.style.alignItems = "center";
+
+        const leftClick = document.createElement("div");
+        leftClick.style.display = "flex";
+        leftClick.style.alignItems = "flex-start";
+        leftClick.style.gap = "14px";
+        leftClick.style.flex = "1 1 auto";
+        leftClick.style.minWidth = "0";
+        leftClick.addEventListener("click", function() {
           navigateTo("watch", "/watch/" + vid.id, false);
         });
+
         const thumb = document.createElement("div");
         thumb.className = "video-list-thumb";
         if (vid.thumbnail) {
@@ -5934,8 +6239,22 @@ async function renderPageView(pageKey) {
         m.textContent = vid.channelName || "";
         info.appendChild(t);
         info.appendChild(m);
-        row.appendChild(thumb);
-        row.appendChild(info);
+        leftClick.appendChild(thumb);
+        leftClick.appendChild(info);
+
+        const removeVidBtn = document.createElement("button");
+        removeVidBtn.type = "button";
+        removeVidBtn.className = "edit-channel-btn";
+        removeVidBtn.textContent = "Remove";
+        removeVidBtn.addEventListener("click", async function(e) {
+          e.stopPropagation();
+          pl.videos.splice(vIdx, 1);
+          await setDoc(doc(db, "users", currentUser.id), { customPlaylists: currentUser.customPlaylists }, { merge: true });
+          renderPageView("custom-playlist");
+        });
+
+        row.appendChild(leftClick);
+        row.appendChild(removeVidBtn);
         list.appendChild(row);
       });
       wrap.appendChild(list);
@@ -6555,6 +6874,12 @@ function pageKeyFromPath(pathname) {
 }
 
 function navigateTo(pageKey, routePath, isNavItem) {
+  if (pageKey === "watch") {
+    document.body.classList.add("sidebar-collapsed");
+  } else if (pageKey === "home") {
+    document.body.classList.remove("sidebar-collapsed");
+  }
+
   if (routePath) {
     try {
       window.history.pushState({ page: pageKey }, "", routePath);
@@ -6812,6 +7137,11 @@ window.addEventListener("resize", function() {
 window.addEventListener("popstate", function() {
   closeAllMenus();
   const pageKey = pageKeyFromPath(window.location.pathname);
+  if (pageKey === "watch") {
+    document.body.classList.add("sidebar-collapsed");
+  } else if (pageKey === "home") {
+    document.body.classList.remove("sidebar-collapsed");
+  }
   const isNav = navItems.some(function(item) {
     return item.getAttribute("data-page") === pageKey;
   });
@@ -6836,6 +7166,11 @@ if (urlParams.get("q")) {
 }
 
 const initialPage = pageKeyFromPath(window.location.pathname);
+if (initialPage === "watch") {
+  document.body.classList.add("sidebar-collapsed");
+} else if (initialPage === "home") {
+  document.body.classList.remove("sidebar-collapsed");
+}
 const initialIsNav = navItems.some(function(item) {
   return item.getAttribute("data-page") === initialPage;
 });
