@@ -2794,47 +2794,6 @@ function loadSavedThemePreference() {
   } catch (err) {}
 }
 
-function syncHeaderAuthUI() {
-  const isLoggedIn = !!currentUser;
-  if (headerSigninBtn) {
-    headerSigninBtn.style.display = isLoggedIn ? "none" : "inline-flex";
-  }
-  if (headerAdminBtn) {
-    const canAdmin = isLoggedIn && hasAdminAccess(currentUser);
-    headerAdminBtn.style.display = canAdmin ? "inline-flex" : "none";
-    headerAdminBtn.classList.toggle("active-admin", canAdmin && adminPanelOpen);
-  }
-  if (headerUploadBtn) {
-    headerUploadBtn.style.display = isLoggedIn ? "inline-flex" : "none";
-  }
-  if (headerNotifBtn) {
-    headerNotifBtn.style.display = isLoggedIn ? "inline-flex" : "none";
-  }
-  if (headerChannelBtn) {
-    headerChannelBtn.style.display = isLoggedIn ? "inline-flex" : "none";
-  }
-  if (isLoggedIn) {
-    const pfpUrl = currentUser.pfp || DEFAULT_PFP_URL;
-    if (headerChannelPfp) {
-      headerChannelPfp.src = pfpUrl;
-    }
-    if (channelMenuPfp) {
-      channelMenuPfp.src = pfpUrl;
-    }
-    if (channelMenuName) {
-      channelMenuName.textContent = currentUser.channelName || currentUser.username || "";
-    }
-    if (channelMenuEmail) {
-      channelMenuEmail.textContent = currentUser.email || "";
-    }
-    renderNotificationsUI();
-  } else {
-    if (notifBadge) {
-      notifBadge.style.display = "none";
-    }
-  }
-}
-
 function resolveDarkMode() {
   if (selectedTheme === "dark") {
     return true;
@@ -4756,26 +4715,6 @@ async function renderPageView(pageKey) {
       return;
     }
 
-    if (!watchedInSession.has(vidData.id)) {
-      watchedInSession.add(vidData.id);
-      vidData.views = (Number(vidData.views) || 0) + 1;
-      try {
-        await setDoc(doc(db, "videos", vidData.id), { views: vidData.views }, { merge: true });
-      } catch (err) {}
-      if (currentUser) {
-        currentUser.history.push({
-          id: vidData.id,
-          title: vidData.title,
-          thumbnail: vidData.thumbnail,
-          channelName: vidData.channelName,
-          watchedAt: Date.now()
-        });
-        try {
-          await setDoc(doc(db, "users", currentUser.id), { history: currentUser.history }, { merge: true });
-        } catch (err) {}
-      }
-    }
-
     const layout = document.createElement("div");
     layout.className = "watch-layout" + (theaterModeEnabled ? " theater-mode" : "");
 
@@ -4787,7 +4726,25 @@ async function renderPageView(pageKey) {
 
     const videoEl = document.createElement("video");
     videoEl.src = vidData.videoUrl;
-    videoEl.preload = "metadata";
+    videoEl.preload = "auto";
+    videoEl.playsInline = true;
+    videoEl.autoplay = true;
+
+    if (!watchedInSession.has(vidData.id)) {
+      watchedInSession.add(vidData.id);
+      vidData.views = (Number(vidData.views) || 0) + 1;
+      setDoc(doc(db, "videos", vidData.id), { views: vidData.views }, { merge: true }).catch(function() {});
+      if (currentUser) {
+        currentUser.history.push({
+          id: vidData.id,
+          title: vidData.title,
+          thumbnail: vidData.thumbnail,
+          channelName: vidData.channelName,
+          watchedAt: Date.now()
+        });
+        setDoc(doc(db, "users", currentUser.id), { history: currentUser.history }, { merge: true }).catch(function() {});
+      }
+    }
 
     const fsTop = document.createElement("div");
     fsTop.className = "player-fs-top";
@@ -4820,15 +4777,24 @@ async function renderPageView(pageKey) {
     playBtn.type = "button";
     playBtn.className = "player-icon-btn";
     playBtn.setAttribute("aria-label", "Play or Pause");
-    playBtn.innerHTML = '<span class="md-icon">play_arrow</span>';
+    playBtn.innerHTML = '<span class="md-icon">pause</span>';
     playBtn.addEventListener("click", function() {
       if (videoEl.paused) {
-        videoEl.play();
+        videoEl.play().catch(function() {});
         playBtn.innerHTML = '<span class="md-icon">pause</span>';
       } else {
         videoEl.pause();
         playBtn.innerHTML = '<span class="md-icon">play_arrow</span>';
       }
+    });
+    videoEl.addEventListener("play", function() {
+      playBtn.innerHTML = '<span class="md-icon">pause</span>';
+    });
+    videoEl.addEventListener("pause", function() {
+      playBtn.innerHTML = '<span class="md-icon">play_arrow</span>';
+    });
+    videoEl.play().catch(function() {
+      playBtn.innerHTML = '<span class="md-icon">play_arrow</span>';
     });
 
     const timeReadout = document.createElement("span");
@@ -5104,8 +5070,15 @@ async function renderPageView(pageKey) {
     const isAdminUser = hasAdminAccess(currentUser);
     const userPfpMap = new Map();
     const userHandleMap = new Map();
-    try {
-      const usersSnap = await getDocs(collection(db, "users"));
+    commentsList.forEach(function(c) {
+      if (c && c.authorId && c.authorPfp) {
+        userPfpMap.set(c.authorId, c.authorPfp);
+      }
+      if (c && c.authorId && c.authorUsername) {
+        userHandleMap.set(c.authorId, c.authorUsername);
+      }
+    });
+    getDocs(collection(db, "users")).then(function(usersSnap) {
       usersSnap.forEach(function(uDoc) {
         const uData = uDoc.data() || {};
         userPfpMap.set(uDoc.id, uData.pfp || DEFAULT_PFP_URL);
@@ -5113,7 +5086,7 @@ async function renderPageView(pageKey) {
           userHandleMap.set(uDoc.id, uData.username);
         }
       });
-    } catch (err) {}
+    }).catch(function() {});
 
     function resolveCommentPfp(node) {
       if (node && node.authorPfp) {
@@ -5529,8 +5502,7 @@ async function renderPageView(pageKey) {
     sideTitle.textContent = "Trending";
     sideCol.appendChild(sideTitle);
 
-    try {
-      const allVids = await fetchAllVideos();
+    fetchAllVideos().then(function(allVids) {
       const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
       const trendingList = allVids
         .filter(function(v) {
@@ -5574,7 +5546,7 @@ async function renderPageView(pageKey) {
         rCard.appendChild(rInfo);
         sideCol.appendChild(rCard);
       });
-    } catch (err) {}
+    }).catch(function() {});
 
     layout.appendChild(mainCol);
     layout.appendChild(sideCol);
@@ -7174,45 +7146,70 @@ window.addEventListener("resize", function() {
 });
 
 window.addEventListener("popstate", function() {
-  closeAllMenus();
-  const pageKey = pageKeyFromPath(window.location.pathname);
-  if (pageKey === "watch") {
+  const nextPage = pageKeyFromPath(window.location.pathname);
+  if (nextPage === "watch") {
     document.body.classList.add("sidebar-collapsed");
-  } else if (pageKey === "home") {
+  } else if (nextPage === "home") {
     document.body.classList.remove("sidebar-collapsed");
   }
-  const isNav = navItems.some(function(item) {
-    return item.getAttribute("data-page") === pageKey;
+  const matchedNav = navItems.some(function(item) {
+    return item.getAttribute("data-page") === nextPage;
   });
   navItems.forEach(function(item) {
-    item.classList.toggle("active", isNav && item.getAttribute("data-page") === pageKey);
+    item.classList.toggle("active", matchedNav && item.getAttribute("data-page") === nextPage);
   });
-  renderPageView(pageKey);
+  renderPageView(nextPage);
 });
 
-systemDarkQuery.addEventListener("change", function() {
-  if (selectedTheme === "system") {
-    applyTheme("system");
+function syncHeaderAuthUI() {
+  const isLoggedIn = !!currentUser;
+  if (headerSigninBtn) {
+    headerSigninBtn.style.display = isLoggedIn ? "none" : "inline-flex";
   }
-});
-
-const urlParams = new URLSearchParams(window.location.search);
-if (urlParams.get("q")) {
-  activeSearchTerm = urlParams.get("q");
-  if (globalSearchInput) {
-    globalSearchInput.value = activeSearchTerm;
+  if (headerAdminBtn) {
+    const canAdmin = isLoggedIn && hasAdminAccess(currentUser);
+    headerAdminBtn.style.display = canAdmin ? "inline-flex" : "none";
+    headerAdminBtn.classList.toggle("active-admin", canAdmin && adminPanelOpen);
+  }
+  if (headerUploadBtn) {
+    headerUploadBtn.style.display = isLoggedIn ? "inline-flex" : "none";
+  }
+  if (headerNotifBtn) {
+    headerNotifBtn.style.display = isLoggedIn ? "inline-flex" : "none";
+  }
+  if (headerChannelBtn) {
+    headerChannelBtn.style.display = isLoggedIn ? "inline-flex" : "none";
+  }
+  if (isLoggedIn) {
+    const pfpUrl = currentUser.pfp || DEFAULT_PFP_URL;
+    if (headerChannelPfp) {
+      headerChannelPfp.src = pfpUrl;
+    }
+    if (channelMenuPfp) {
+      channelMenuPfp.src = pfpUrl;
+    }
+    if (channelMenuName) {
+      channelMenuName.textContent = currentUser.channelName || currentUser.username || "";
+    }
+    if (channelMenuEmail) {
+      channelMenuEmail.textContent = currentUser.email || "";
+    }
+    renderNotificationsUI();
+  } else {
+    if (notifBadge) {
+      notifBadge.style.display = "none";
+    }
   }
 }
 
 const initialPage = pageKeyFromPath(window.location.pathname);
-if (initialPage === "watch") {
-  document.body.classList.add("sidebar-collapsed");
-} else if (initialPage === "home") {
-  document.body.classList.remove("sidebar-collapsed");
-}
 const initialIsNav = navItems.some(function(item) {
   return item.getAttribute("data-page") === initialPage;
 });
+
+if (initialPage === "watch") {
+  document.body.classList.add("sidebar-collapsed");
+}
 
 fetchIpCountry();
 loadSavedThemePreference();
