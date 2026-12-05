@@ -2709,68 +2709,53 @@ function upsertSavedAccountSession(userObj) {
   }
   savedAccounts = savedAccounts.filter(function(a) { return a.id !== userObj.id; });
   savedAccounts.unshift(Object.assign({}, userObj));
+  try {
+    localStorage.setItem("kwive_saved_accounts", JSON.stringify(savedAccounts));
+  } catch (err) {}
 }
 
-function syncHeaderAuthUI() {
-  if (currentUser && currentUser.channelName) {
-    const pfpUrl = currentUser.pfp || DEFAULT_PFP_URL;
-    if (headerSigninBtn) {
-      headerSigninBtn.style.display = "none";
+function persistRememberedSession(userObj, remember) {
+  try {
+    if (remember && userObj) {
+      localStorage.setItem("kwive_remembered_user_id", userObj.id);
+    } else if (!remember) {
+      localStorage.removeItem("kwive_remembered_user_id");
     }
-    if (headerAdminBtn) {
-      headerAdminBtn.style.display = hasAdminAccess(currentUser) ? "inline-flex" : "none";
-      headerAdminBtn.classList.toggle("active-admin", adminPanelOpen);
-    }
-    if (headerUploadBtn) {
-      headerUploadBtn.style.display = "inline-flex";
-    }
-    if (headerNotifBtn) {
-      headerNotifBtn.style.display = "inline-flex";
-    }
-    if (headerChannelBtn) {
-      if (headerChannelPfp) {
-        headerChannelPfp.src = pfpUrl;
+  } catch (err) {}
+}
+
+function loadSavedAccountsFromStorage() {
+  try {
+    const rawAccounts = localStorage.getItem("kwive_saved_accounts");
+    if (rawAccounts) {
+      const parsed = JSON.parse(rawAccounts);
+      if (Array.isArray(parsed)) {
+        savedAccounts = parsed.filter(function(a) { return a && a.id && a.channelName; });
       }
-      headerChannelBtn.title = currentUser.channelName;
-      headerChannelBtn.style.display = "inline-flex";
     }
-    if (channelMenuPfp) {
-      channelMenuPfp.src = pfpUrl;
+  } catch (err) {}
+}
+
+async function restoreRememberedSession() {
+  loadSavedAccountsFromStorage();
+  let rememberedId = "";
+  try {
+    rememberedId = localStorage.getItem("kwive_remembered_user_id") || "";
+  } catch (err) {}
+  if (!rememberedId) {
+    return;
+  }
+  try {
+    const snap = await getDoc(doc(db, "users", rememberedId));
+    if (snap.exists()) {
+      currentUser = normalizeUserData(snap.id, snap.data());
+      upsertSavedAccountSession(currentUser);
+      return;
     }
-    if (channelMenuName) {
-      channelMenuName.textContent = currentUser.channelName;
-    }
-    if (channelMenuEmail) {
-      channelMenuEmail.textContent = currentUser.email || "";
-    }
-    renderNotificationsUI();
-  } else {
-    adminPanelOpen = false;
-    adminSelectedVideoIds.clear();
-    if (headerAdminBtn) {
-      headerAdminBtn.style.display = "none";
-      headerAdminBtn.classList.remove("active-admin");
-    }
-    if (headerUploadBtn) {
-      headerUploadBtn.style.display = "none";
-    }
-    if (headerNotifBtn) {
-      headerNotifBtn.style.display = "none";
-    }
-    if (notifDropdown) {
-      notifDropdown.classList.remove("open");
-    }
-    if (headerChannelBtn) {
-      headerChannelBtn.style.display = "none";
-      headerChannelBtn.classList.remove("open");
-      headerChannelBtn.setAttribute("aria-expanded", "false");
-    }
-    if (channelDropdownMenu) {
-      channelDropdownMenu.classList.remove("open");
-    }
-    if (headerSigninBtn) {
-      headerSigninBtn.style.display = "inline-flex";
-    }
+  } catch (err) {}
+  const fallback = savedAccounts.find(function(a) { return a.id === rememberedId; });
+  if (fallback) {
+    currentUser = Object.assign({}, fallback);
   }
 }
 
@@ -6433,6 +6418,7 @@ async function renderPageView(pageKey) {
 
         returningToSwitcherFromAuth = false;
         currentUser = loggedInUser;
+        persistRememberedSession(currentUser, !!rememberCheck.checked);
         syncHeaderAuthUI();
         setLoginInfo("Welcome back, " + currentUser.channelName + "!");
         navigateTo("home", "/", true);
@@ -7178,12 +7164,13 @@ const initialIsNav = navItems.some(function(item) {
 fetchIpCountry();
 applyTheme("system");
 applyLanguage("en");
-syncHeaderAuthUI();
-
-navItems.forEach(function(item) {
-  item.classList.toggle("active", initialIsNav && item.getAttribute("data-page") === initialPage);
+restoreRememberedSession().then(function() {
+  syncHeaderAuthUI();
+  navItems.forEach(function(item) {
+    item.classList.toggle("active", initialIsNav && item.getAttribute("data-page") === initialPage);
+  });
+  renderPageView(initialPage);
 });
-renderPageView(initialPage);
 </script>
 </body>
 </html>
