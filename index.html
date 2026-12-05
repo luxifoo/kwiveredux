@@ -1488,6 +1488,23 @@ body.dark-theme .watch-desc-box {
   padding-left: 10px;
   margin-top: 10px;
 }
+.comment-pfp {
+  width: 24px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: 0;
+  border: 1px solid #cccccc;
+  flex-shrink: 0;
+  display: block;
+}
+body.dark-theme .comment-pfp {
+  border-color: #444444;
+}
+.comment-header-flex {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .comment-node.pinned-comment {
   border-left-color: #167ac6;
   background-color: rgba(22, 122, 198, 0.06);
@@ -4966,6 +4983,24 @@ async function renderPageView(pageKey) {
 
     const commentsList = Array.isArray(vidData.comments) ? vidData.comments : [];
     const isVideoOwner = currentUser && currentUser.id === vidData.ownerId;
+    const userPfpMap = new Map();
+    try {
+      const usersSnap = await getDocs(collection(db, "users"));
+      usersSnap.forEach(function(uDoc) {
+        const uData = uDoc.data() || {};
+        userPfpMap.set(uDoc.id, uData.pfp || DEFAULT_PFP_URL);
+      });
+    } catch (err) {}
+
+    function resolveCommentPfp(node) {
+      if (node && node.authorPfp) {
+        return node.authorPfp;
+      }
+      if (node && node.authorId && userPfpMap.has(node.authorId)) {
+        return userPfpMap.get(node.authorId);
+      }
+      return DEFAULT_PFP_URL;
+    }
 
     function sortCommentArray(arr) {
       const copy = arr.slice();
@@ -5004,9 +5039,19 @@ async function renderPageView(pageKey) {
         }
 
         const authorLine = document.createElement("div");
+        authorLine.className = "comment-header-flex";
         authorLine.style.fontSize = "12px";
         authorLine.style.fontWeight = "bold";
-        authorLine.textContent = (cNode.author || "Viewer") + " • " + formatDateLabel(cNode.createdAt);
+
+        const cPfp = document.createElement("img");
+        cPfp.className = "comment-pfp";
+        cPfp.src = resolveCommentPfp(cNode);
+        cPfp.alt = (cNode.author || "Viewer") + " avatar";
+        authorLine.appendChild(cPfp);
+
+        const authorText = document.createElement("span");
+        authorText.textContent = (cNode.author || "Viewer") + " • " + formatDateLabel(cNode.createdAt);
+        authorLine.appendChild(authorText);
 
         if (cNode.authorId && cNode.authorId === vidData.ownerId) {
           const crBadge = document.createElement("span");
@@ -5069,7 +5114,7 @@ async function renderPageView(pageKey) {
 
         const repliesContainer = document.createElement("div");
 
-        if (!vidData.commentsDisabled) {
+        if (!vidData.commentsDisabled && currentUser) {
           const replyBtn = document.createElement("button");
           replyBtn.type = "button";
           replyBtn.className = "auth-small-link";
@@ -5098,16 +5143,21 @@ async function renderPageView(pageKey) {
             rForm.appendChild(rSub);
             rForm.addEventListener("submit", async function(ev) {
               ev.preventDefault();
+              if (!currentUser) {
+                return;
+              }
               const txt = rInput.value.trim();
               if (!txt) {
                 return;
               }
-              const author = currentUser ? currentUser.channelName : "Guest";
-              const actorId = currentUser ? currentUser.id : null;
+              const author = currentUser.channelName;
+              const actorId = currentUser.id;
+              const actorPfp = currentUser.pfp || DEFAULT_PFP_URL;
               cNode.replies.push({
                 id: "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
                 author: author,
                 authorId: actorId,
+                authorPfp: actorPfp,
                 text: txt,
                 likes: 0,
                 dislikes: 0,
@@ -5139,6 +5189,11 @@ async function renderPageView(pageKey) {
       closedMsg.className = "thumb-meta";
       closedMsg.textContent = "Comments are turned off.";
       commentsSection.appendChild(closedMsg);
+    } else if (!currentUser) {
+      const guestMsg = document.createElement("p");
+      guestMsg.className = "thumb-meta";
+      guestMsg.textContent = "Sign in to post comments.";
+      commentsSection.appendChild(guestMsg);
     } else {
       const cForm = document.createElement("form");
       cForm.style.display = "flex";
@@ -5159,16 +5214,21 @@ async function renderPageView(pageKey) {
       cForm.appendChild(cSend);
       cForm.addEventListener("submit", async function(e) {
         e.preventDefault();
+        if (!currentUser) {
+          return;
+        }
         const txt = cInput.value.trim();
         if (!txt) {
           return;
         }
-        const author = currentUser ? currentUser.channelName : "Guest";
-        const actorId = currentUser ? currentUser.id : null;
+        const author = currentUser.channelName;
+        const actorId = currentUser.id;
+        const actorPfp = currentUser.pfp || DEFAULT_PFP_URL;
         commentsList.unshift({
           id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
           author: author,
           authorId: actorId,
+          authorPfp: actorPfp,
           text: txt,
           likes: 0,
           dislikes: 0,
