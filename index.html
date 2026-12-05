@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kwive</title>
+<link rel="icon" type="image/png" href="https://kwiveredux-preview.haladaze.org/kwivefavicon.png">
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #ffffff;
+  color: #111111;
+  font-family: Arial, sans-serif;
+  overflow-x: hidden;
+}
+body.dark-theme {
+  background-color: #181818;
+  color: #f1f1f1;
+}
+header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 54px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  box-sizing: border-box;
+  z-index: 20;
+}
+body.dark-theme header {
+  background-color: #212121;
+  border-bottom-color: #383838;
+}
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #5f6368;
+  cursor: pointer;
+}
+.menu-btn:hover {
+  background-color: #f3f4f6;
+}
+body.dark-theme .menu-btn {
+  color: #aaaaaa;
+}
+body.dark-theme .menu-btn:hover {
+  background-color: #303030;
+  color: #ffffff;
+}
+.logo {
+  height: 26px;
+  width: auto;
+  display: block;
+}
+.header-center {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  max-width: 720px;
+  margin-left: 56px;
+  margin-right: 24px;
+  min-width: 0;
+}
+.search-form {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  border-radius: 0;
+}
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px;
+  font-size: 14px;
+  color: #111111;
+  background-color: #ffffff;
+  border: 1px solid #cccccc;
+  border-right: none;
+  border-radius: 0;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+  box-sizing: border-box;
+  outline: none;
+}
+.search-input:focus {
+  border-color: #1c62b9;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+body.dark-theme .search-input {
+  background-color: #121212;
+  color: #f1f1f1;
+  border-color: #383838;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+body.dark-theme .search-input:focus {
+  border-color: #3ea6ff;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.search-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 100%;
+  padding: 0;
+  background-color: #f8f8f8;
+  border: 1px solid #cccccc;
+  border-radius: 0;
+  box-shadow: none;
+  color: #666666;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.search-btn:hover {
+  background-color: #f0f0f0;
+  border-color: #c6c6c6;
+  color: #333333;
+}
+.search-btn:active {
+  background-color: #e8e8e8;
+}
+body.dark-theme .search-btn {
+  background-color: #323232;
+  border-color: #383838;
+  color: #aaaaaa;
+}
+body.dark-theme .search-btn:hover {
+  background-color: #3e3e3e;
+  color: #ffffff;
+}
+.header-right {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  flex: 0 0 auto;
+  position: relative;
+}
+.signin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 11px;
+  background-color: #167ac6;
+  border: 1px solid #167ac6;
+  border-radius: 2px;
+  color: #ffffff;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+  font-weight: bold;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+.signin-btn:hover {
+  background-color: #126db3;
+  border-color: #126db3;
+}
+.retro-context-menu {
+  position: fixed;
+  top: 56px;
+  left: 248px;
+  width: 244px;
+  background-color: #ffffff;
+  border: 1px solid #b8b8b8;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  border-radius: 0;
+  z-index: 50;
+  display: none;
+  padding: 4px 0;
+  box-sizing: border-box;
+}
+.retro-context-menu.open {
+  display: block;
+}
+.retro-context-menu::before {
+  content: "";
+  position: absolute;
+  top: var(--arrow-top, 12px);
+  left: -8px;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-right: 7px solid #b8b8b8;
+}
+.retro-context-menu::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--arrow-top, 12px) + 1px);
+  left: -7px;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-right: 6px solid #ffffff;
+}
+body.dark-theme .retro-context-menu {
+  background-color: #242424;
+  border-color: #454545;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+body.dark-theme .retro-context-menu::before {
+  border-right-color: #454545;
+}
+body.dark-theme .retro-context-menu::after {
+  border-right-color: #242424;
+}
+.retro-submenu {
+  position: fixed;
+  width: 204px;
+  background-color: #ffffff;
+  border: 1px solid #b8b8b8;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  border-radius: 0;
+  z-index: 60;
+  display: none;
+  padding: 4px 0;
+  box-sizing: border-box;
+}
+.retro-submenu.open {
+  display: block;
+}
+.retro-submenu::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: -8px;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-right: 7px solid #b8b8b8;
+}
+.retro-submenu::after {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: -7px;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-right: 6px solid #ffffff;
+}
+body.dark-theme .retro-submenu {
+  background-color: #242424;
+  border-color: #454545;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+body.dark-theme .retro-submenu::before {
+  border-right-color: #454545;
+}
+body.dark-theme .retro-submenu::after {
+  border-right-color: #242424;
+}
+.context-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  font-size: 12px;
+  color: #222222;
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  border-radius: 0;
+}
+.context-row:hover,
+.context-row.expanded {
+  background-color: #167ac6;
+  color: #ffffff;
+}
+.context-row:hover .context-row-icon,
+.context-row.expanded .context-row-icon {
+  color: #ffffff;
+}
+body.dark-theme .context-row {
+  color: #e5e5e5;
+}
+body.dark-theme .context-row:hover,
+body.dark-theme .context-row.expanded {
+  background-color: #167ac6;
+  color: #ffffff;
+}
+.context-row-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.context-row-icon {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #555555;
+  flex-shrink: 0;
+}
+body.dark-theme .context-row-icon {
+  color: #bbbbbb;
+}
+.context-row-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+.context-check-icon {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  visibility: hidden;
+}
+.context-row.selected .context-check-icon {
+  visibility: visible;
+}
+.context-divider {
+  height: 1px;
+  background-color: #e2e2e2;
+  margin: 4px 0;
+  border: none;
+}
+body.dark-theme .context-divider {
+  background-color: #383838;
+}
+.app-shell {
+  display: flex;
+  min-height: 100%;
+  padding-top: 54px;
+  box-sizing: border-box;
+  width: 100%;
+}
+.sidebar {
+  position: fixed;
+  top: 54px;
+  left: 0;
+  bottom: 0;
+  width: 240px;
+  background-color: #ffffff;
+  border-right: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: width 0.2s ease, transform 0.2s ease;
+  z-index: 15;
+  box-sizing: border-box;
+  border-radius: 0;
+}
+body.dark-theme .sidebar {
+  background-color: #212121;
+  border-right-color: #383838;
+}
+body.sidebar-collapsed .sidebar {
+  width: 0;
+  border-right-width: 0;
+}
+.sidebar-nav {
+  padding: 12px 0;
+  flex: 0 0 auto;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  height: 40px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+  color: #444444;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  font-weight: normal;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+.nav-item:hover {
+  background-color: #f2f2f2;
+  color: #111111;
+}
+body.dark-theme .nav-item {
+  color: #cccccc;
+}
+body.dark-theme .nav-item:hover {
+  background-color: #303030;
+  color: #ffffff;
+}
+.nav-item.active {
+  background-color: #1d6fd6;
+  color: #ffffff;
+  font-weight: bold;
+}
+.nav-item.active:hover {
+  background-color: #1a66c6;
+  color: #ffffff;
+}
+.nav-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #606060;
+}
+body.dark-theme .nav-icon {
+  color: #aaaaaa;
+}
+.nav-item.active .nav-icon {
+  color: #ffffff;
+}
+.nav-divider {
+  height: 1px;
+  background-color: #e5e7eb;
+  margin: 8px 0;
+  border: none;
+  width: 100%;
+}
+body.dark-theme .nav-divider {
+  background-color: #383838;
+}
+.main-column {
+  flex: 1 1 auto;
+  margin-left: 240px;
+  min-width: 0;
+  min-height: calc(100vh - 54px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background-color: #ffffff;
+  transition: margin-left 0.2s ease;
+  box-sizing: border-box;
+}
+body.dark-theme .main-column {
+  background-color: #181818;
+}
+body.sidebar-collapsed .main-column {
+  margin-left: 0;
+}
+.main-content {
+  flex: 1 1 auto;
+  background-color: #ffffff;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+}
+body.dark-theme .main-content {
+  background-color: #181818;
+}
+.empty-message {
+  font-size: 16px;
+  color: #555555;
+  margin: 0;
+  text-align: center;
+}
+body.dark-theme .empty-message {
+  color: #aaaaaa;
+}
+.gate-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  max-width: 420px;
+  gap: 14px;
+}
+.gate-icon {
+  width: 72px;
+  height: 72px;
+  color: #888888;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+body.dark-theme .gate-icon {
+  color: #777777;
+}
+.gate-text {
+  font-size: 15px;
+  color: #333333;
+  margin: 0;
+  line-height: 1.4;
+}
+body.dark-theme .gate-text {
+  color: #dddddd;
+}
+.main-footer {
+  padding: 10px 24px;
+  border-top: 1px solid #e5e7eb;
+  background-color: #ffffff;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  border-radius: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+body.dark-theme .main-footer {
+  background-color: #212121;
+  border-top-color: #383838;
+}
+.footer-logo-row {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.footer-kwive-logo {
+  height: 18px;
+  width: auto;
+  display: block;
+}
+.footer-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+}
+.footer-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: Arial, sans-serif;
+  font-size: 11px;
+  line-height: 1.2;
+  color: #606060;
+  cursor: pointer;
+  text-align: left;
+  border-radius: 0;
+  white-space: nowrap;
+}
+.footer-link:hover {
+  color: #111111;
+  text-decoration: underline;
+}
+body.dark-theme .footer-link {
+  color: #aaaaaa;
+}
+body.dark-theme .footer-link:hover {
+  color: #ffffff;
+}
+.footer-divider {
+  width: 1px;
+  height: 11px;
+  background-color: #d1d5db;
+  margin: 0;
+  border: none;
+  flex-shrink: 0;
+}
+body.dark-theme .footer-divider {
+  background-color: #383838;
+}
+.footer-copy {
+  margin: 0 0 0 auto;
+  font-size: 11px;
+  color: #767676;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+body.dark-theme .footer-copy {
+  color: #999999;
+}
+@media (max-width: 640px) {
+  header {
+    padding: 0 12px;
+  }
+  .header-center {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+  .search-btn {
+    width: 48px;
+  }
+  .sidebar {
+    width: 240px;
+  }
+  body.sidebar-collapsed .sidebar {
+    transform: translateX(-100%);
+    width: 240px;
+  }
+  .main-column,
+  body.sidebar-collapsed .main-column {
+    margin-left: 0;
+  }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-left">
+    <button class="menu-btn" id="menuToggleBtn" type="button" aria-label="Menu">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+      </svg>
+    </button>
+    <img class="logo" id="headerLogo" src="https://kwiveredux-preview.haladaze.org/kwivelogo.png" alt="Kwive">
+  </div>
+  <div class="header-center">
+    <form class="search-form" onsubmit="return false;">
+      <input class="search-input" type="text" placeholder="Search" aria-label="Search">
+      <button class="search-btn" type="submit" aria-label="Search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+        </svg>
+      </button>
+    </form>
+  </div>
+  <div class="header-right">
+    <button class="signin-btn" type="button">Sign in</button>
+  </div>
+</header>
+
+<div class="retro-context-menu" id="settingsContextMenu" role="menu" aria-label="Settings">
+  <button class="context-row" id="themeSubmenuBtn" type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">
+    <span class="context-row-main">
+      <span class="context-row-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+        </svg>
+      </span>
+      <span>Theme</span>
+    </span>
+    <span class="context-row-meta">
+      <span id="currentThemeLabel">System</span>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
+      </svg>
+    </span>
+  </button>
+
+  <button class="context-row" id="languageSubmenuBtn" type="button" role="menuitem" aria-haspopup="true" aria-expanded="false">
+    <span class="context-row-main">
+      <span class="context-row-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+        </svg>
+      </span>
+      <span>Language</span>
+    </span>
+    <span class="context-row-meta">
+      <span id="currentLanguageLabel">English</span>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
+      </svg>
+    </span>
+  </button>
+
+  <div class="context-divider"></div>
+
+  <button class="context-row" type="button" role="menuitem" data-route="/help" data-page="help">
+    <span class="context-row-main">
+      <span class="context-row-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/>
+        </svg>
+      </span>
+      <span>Help</span>
+    </span>
+  </button>
+
+  <button class="context-row" type="button" role="menuitem" data-route="/feedback" data-page="send-feedback">
+    <span class="context-row-main">
+      <span class="context-row-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 12h-2v-2h2v2zm0-4h-2V6h2v4z"/>
+        </svg>
+      </span>
+      <span>Send feedback</span>
+    </span>
+  </button>
+</div>
+
+<div class="retro-submenu" id="themeSubmenu" role="menu" aria-label="Theme">
+  <button class="context-row selected" type="button" role="menuitemradio" aria-checked="true" data-theme-value="system">
+    <span class="context-row-main">
+      <span class="context-row-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20 18c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"/>
+        </svg>
+      </span>
+      <span>System</span>
+    </span>
+    <span class="context-check-icon">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+      </svg>
+    </span>
+  </button>
+
+  <button class="context-row" type="button" role="menuitemradio" aria-checked="false" data-theme-value="light">
+    <span class="context-row-main">
+      <span class="context-row-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z"/>
+        </svg>
+      </span>
+      <span>Light</span>
+    </span>
+    <span class="context-check-icon">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+      </svg>
+    </span>
+  </button>
+
+  <button class="context-row" type="button" role="menuitemradio" aria-checked="false" data-theme-value="dark">
+    <span class="context-row-main">
+      <span class="context-row-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/>
+        </svg>
+      </span>
+      <span>Dark</span>
+    </span>
+    <span class="context-check-icon">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+      </svg>
+    </span>
+  </button>
+</div>
+
+<div class="retro-submenu" id="languageSubmenu" role="menu" aria-label="Language">
+  <button class="context-row selected" type="button" role="menuitemradio" aria-checked="true" data-language-value="en">
+    <span class="context-row-main">
+      <span class="context-row-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/>
+        </svg>
+      </span>
+      <span>English</span>
+    </span>
+    <span class="context-check-icon">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+      </svg>
+    </span>
+  </button>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <nav class="sidebar-nav" aria-label="Primary">
+      <button class="nav-item active" type="button" data-page="home" data-route="/">
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+          </svg>
+        </span>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" type="button" data-page="trending" data-route="/trending">
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/>
+          </svg>
+        </span>
+        <span>Trending</span>
+      </button>
+      <button class="nav-item" type="button" data-page="subscriptions" data-route="/subscriptions">
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/>
+          </svg>
+        </span>
+        <span>Subscriptions</span>
+      </button>
+
+      <div class="nav-divider"></div>
+
+      <button class="nav-item" type="button" data-page="history" data-route="/history">
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>
+          </svg>
+        </span>
+        <span>History</span>
+      </button>
+      <button class="nav-item" type="button" data-page="playlists" data-route="/playlists">
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M4 10h12v2H4zm0-4h12v2H4zm0 8h8v2H4zm10 0v6l5-3z"/>
+          </svg>
+        </span>
+        <span>Playlists</span>
+      </button>
+      <button class="nav-item" type="button" data-page="watch-later" data-route="/watch-later">
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>
+          </svg>
+        </span>
+        <span>Watch later</span>
+      </button>
+      <button class="nav-item" type="button" data-page="liked-videos" data-route="/liked-videos">
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/>
+          </svg>
+        </span>
+        <span>Liked videos</span>
+      </button>
+      <button class="nav-item" type="button" data-page="your-videos" data-route="/your-videos">
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/>
+          </svg>
+        </span>
+        <span>Your videos</span>
+      </button>
+
+      <div class="nav-divider"></div>
+
+      <button class="nav-item" id="settingsNavBtn" type="button" data-page="settings">
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+          </svg>
+        </span>
+        <span>Settings</span>
+      </button>
+      <button class="nav-item" type="button" data-page="help" data-route="/help">
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/>
+          </svg>
+        </span>
+        <span>Help</span>
+      </button>
+      <button class="nav-item" type="button" data-page="send-feedback" data-route="/feedback">
+        <span class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 12h-2v-2h2v2zm0-4h-2V6h2v4z"/>
+          </svg>
+        </span>
+        <span>Send feedback</span>
+      </button>
+    </nav>
+  </aside>
+
+  <div class="main-column">
+    <main class="main-content" id="mainContent" data-active-page="home"></main>
+
+    <footer class="main-footer">
+      <div class="footer-logo-row">
+        <img class="footer-kwive-logo" id="footerLogo" src="https://kwiveredux-preview.haladaze.org/kwivelogo.png" alt="Kwive">
+      </div>
+      <div class="footer-links">
+        <button class="footer-link" type="button" data-page="about" data-route="/about">About</button>
+        <button class="footer-link" type="button" data-page="contact-us" data-route="/contact">Contact us</button>
+        <button class="footer-link" type="button" data-page="developers" data-route="/developers">Developers</button>
+      </div>
+      <div class="footer-divider"></div>
+      <div class="footer-links">
+        <button class="footer-link" type="button" data-page="terms-of-service" data-route="/terms">Terms of Service</button>
+        <button class="footer-link" type="button" data-page="privacy-policy" data-route="/privacy">Privacy Policy</button>
+      </div>
+      <p class="footer-copy">© Kwive 2026 w/ Haladaze</p>
+    </footer>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-analytics.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDCV9yTXFJ0yj1m9hZijs8OxIcfdK95nG8",
+  authDomain: "kwive0.firebaseapp.com",
+  projectId: "kwive0",
+  storageBucket: "kwive0.firebasestorage.app",
+  messagingSenderId: "314643228056",
+  appId: "1:314643228056:web:d74237b3066993eaa0f7ed",
+  measurementId: "G-61G51M1F21"
+};
+
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+
+const LIGHT_LOGO_URL = "https://kwiveredux-preview.haladaze.org/kwivelogo.png";
+const DARK_LOGO_URL = "https://kwiveredux-preview.haladaze.org/kwivelogolight.png";
+
+const menuBtn = document.getElementById("menuToggleBtn");
+const navItems = Array.from(document.querySelectorAll(".nav-item"));
+const footerLinks = Array.from(document.querySelectorAll(".footer-link"));
+const mainContent = document.getElementById("mainContent");
+const settingsNavBtn = document.getElementById("settingsNavBtn");
+const settingsContextMenu = document.getElementById("settingsContextMenu");
+const themeSubmenuBtn = document.getElementById("themeSubmenuBtn");
+const languageSubmenuBtn = document.getElementById("languageSubmenuBtn");
+const themeSubmenu = document.getElementById("themeSubmenu");
+const languageSubmenu = document.getElementById("languageSubmenu");
+const currentThemeLabel = document.getElementById("currentThemeLabel");
+const currentLanguageLabel = document.getElementById("currentLanguageLabel");
+const headerLogo = document.getElementById("headerLogo");
+const footerLogo = document.getElementById("footerLogo");
+const themeOptionBtns = Array.from(themeSubmenu.querySelectorAll("[data-theme-value]"));
+const languageOptionBtns = Array.from(languageSubmenu.querySelectorAll("[data-language-value]"));
+const contextRouteBtns = Array.from(settingsContextMenu.querySelectorAll("[data-route]"));
+const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+let selectedTheme = "system";
+let selectedLanguage = "en";
+let activeSubmenu = null;
+
+function resolveDarkMode() {
+  if (selectedTheme === "dark") {
+    return true;
+  }
+  if (selectedTheme === "light") {
+    return false;
+  }
+  return systemDarkQuery.matches;
+}
+
+function applyLogos(isDark) {
+  const targetSrc = isDark ? DARK_LOGO_URL : LIGHT_LOGO_URL;
+  if (headerLogo && headerLogo.src !== targetSrc) {
+    headerLogo.src = targetSrc;
+  }
+  if (footerLogo && footerLogo.src !== targetSrc) {
+    footerLogo.src = targetSrc;
+  }
+}
+
+function applyTheme(themeValue) {
+  selectedTheme = themeValue;
+  const isDark = resolveDarkMode();
+  document.body.classList.toggle("dark-theme", isDark);
+  applyLogos(isDark);
+
+  const labelMap = {
+    system: "System",
+    light: "Light",
+    dark: "Dark"
+  };
+  if (currentThemeLabel) {
+    currentThemeLabel.textContent = labelMap[themeValue] || "System";
+  }
+
+  themeOptionBtns.forEach(function(btn) {
+    const isMatch = btn.getAttribute("data-theme-value") === themeValue;
+    btn.classList.toggle("selected", isMatch);
+    btn.setAttribute("aria-checked", isMatch ? "true" : "false");
+  });
+}
+
+function applyLanguage(langValue) {
+  selectedLanguage = langValue;
+  if (currentLanguageLabel) {
+    currentLanguageLabel.textContent = "English";
+  }
+  languageOptionBtns.forEach(function(btn) {
+    const isMatch = btn.getAttribute("data-language-value") === langValue;
+    btn.classList.toggle("selected", isMatch);
+    btn.setAttribute("aria-checked", isMatch ? "true" : "false");
+  });
+}
+
+function closeSubmenus() {
+  activeSubmenu = null;
+  themeSubmenu.classList.remove("open");
+  languageSubmenu.classList.remove("open");
+  themeSubmenuBtn.classList.remove("expanded");
+  languageSubmenuBtn.classList.remove("expanded");
+  themeSubmenuBtn.setAttribute("aria-expanded", "false");
+  languageSubmenuBtn.setAttribute("aria-expanded", "false");
+}
+
+function closeAllMenus() {
+  closeSubmenus();
+  settingsContextMenu.classList.remove("open");
+}
+
+function positionSubmenu(submenuEl, anchorBtn) {
+  const btnRect = anchorBtn.getBoundingClientRect();
+  const menuRect = settingsContextMenu.getBoundingClientRect();
+  const submenuWidth = submenuEl.offsetWidth || 204;
+  const gap = 8;
+  let left = menuRect.right + gap;
+  if (left + submenuWidth > window.innerWidth - 8) {
+    left = Math.max(8, menuRect.left - submenuWidth - gap);
+  }
+  const top = Math.max(58, Math.min(window.innerHeight - submenuEl.offsetHeight - 8, btnRect.top - 4));
+  submenuEl.style.left = left + "px";
+  submenuEl.style.top = top + "px";
+}
+
+function positionSettingsMenu() {
+  if (!settingsNavBtn) {
+    return;
+  }
+  const btnRect = settingsNavBtn.getBoundingClientRect();
+  const menuWidth = settingsContextMenu.offsetWidth || 244;
+  const gap = 9;
+  let left = btnRect.right + gap;
+  if (left + menuWidth > window.innerWidth - 8) {
+    left = Math.max(8, btnRect.left - menuWidth - gap);
+  }
+  const desiredTop = btnRect.top + btnRect.height / 2 - 20;
+  const top = Math.max(58, Math.min(window.innerHeight - 160, desiredTop));
+  settingsContextMenu.style.left = left + "px";
+  settingsContextMenu.style.top = top + "px";
+  const rowCenterInMenu = btnRect.top + btnRect.height / 2 - top;
+  const arrowTop = Math.max(8, Math.min(110, Math.round(rowCenterInMenu - 7)));
+  settingsContextMenu.style.setProperty("--arrow-top", arrowTop + "px");
+}
+
+function toggleSubmenu(targetName) {
+  if (activeSubmenu === targetName) {
+    closeSubmenus();
+    return;
+  }
+  closeSubmenus();
+  activeSubmenu = targetName;
+  if (targetName === "theme") {
+    themeSubmenu.classList.add("open");
+    themeSubmenuBtn.classList.add("expanded");
+    themeSubmenuBtn.setAttribute("aria-expanded", "true");
+    positionSubmenu(themeSubmenu, themeSubmenuBtn);
+  } else if (targetName === "language") {
+    languageSubmenu.classList.add("open");
+    languageSubmenuBtn.classList.add("expanded");
+    languageSubmenuBtn.setAttribute("aria-expanded", "true");
+    positionSubmenu(languageSubmenu, languageSubmenuBtn);
+  }
+}
+
+function openSettingsMenu() {
+  closeSubmenus();
+  settingsContextMenu.classList.add("open");
+  positionSettingsMenu();
+}
+
+const gatedPages = new Set([
+  "subscriptions",
+  "history",
+  "playlists",
+  "watch-later",
+  "liked-videos",
+  "your-videos"
+]);
+
+function renderPageView(pageKey) {
+  if (!mainContent) {
+    return;
+  }
+  mainContent.setAttribute("data-active-page", pageKey);
+  mainContent.innerHTML = "";
+
+  if (pageKey === "home" || pageKey === "trending") {
+    const p = document.createElement("p");
+    p.className = "empty-message";
+    p.textContent = "nothing here! yet...";
+    mainContent.appendChild(p);
+    return;
+  }
+
+  if (gatedPages.has(pageKey)) {
+    const box = document.createElement("div");
+    box.className = "gate-box";
+
+    const iconWrap = document.createElement("div");
+    iconWrap.className = "gate-icon";
+    iconWrap.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>';
+
+    const msg = document.createElement("p");
+    msg.className = "gate-text";
+    msg.textContent = "Sign in to view this page and get access to all of Kwive.";
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "signin-btn";
+    btn.textContent = "Sign in";
+
+    box.appendChild(iconWrap);
+    box.appendChild(msg);
+    box.appendChild(btn);
+    mainContent.appendChild(box);
+  }
+}
+
+function pageKeyFromPath(pathname) {
+  const clean = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
+  const map = {
+    "/": "home",
+    "/trending": "trending",
+    "/subscriptions": "subscriptions",
+    "/history": "history",
+    "/playlists": "playlists",
+    "/watch-later": "watch-later",
+    "/liked-videos": "liked-videos",
+    "/your-videos": "your-videos",
+    "/help": "help",
+    "/feedback": "send-feedback",
+    "/about": "about",
+    "/contact": "contact-us",
+    "/developers": "developers",
+    "/terms": "terms-of-service",
+    "/privacy": "privacy-policy"
+  };
+  return map[clean] || "home";
+}
+
+function navigateTo(pageKey, routePath, isNavItem) {
+  if (routePath) {
+    try {
+      window.history.pushState({ page: pageKey }, "", routePath);
+    } catch (err) {}
+  }
+
+  navItems.forEach(function(item) {
+    if (isNavItem && item.getAttribute("data-page") === pageKey) {
+      item.classList.add("active");
+    } else {
+      item.classList.remove("active");
+    }
+  });
+
+  renderPageView(pageKey);
+}
+
+if (menuBtn) {
+  menuBtn.addEventListener("click", function() {
+    document.body.classList.toggle("sidebar-collapsed");
+  });
+}
+
+navItems.forEach(function(item) {
+  item.addEventListener("click", function(e) {
+    const pageKey = item.getAttribute("data-page") || "home";
+    if (pageKey === "settings") {
+      e.stopPropagation();
+      if (settingsContextMenu.classList.contains("open")) {
+        closeAllMenus();
+      } else {
+        openSettingsMenu();
+      }
+      return;
+    }
+    closeAllMenus();
+    const routePath = item.getAttribute("data-route") || "/";
+    navigateTo(pageKey, routePath, true);
+  });
+});
+
+themeSubmenuBtn.addEventListener("click", function(e) {
+  e.stopPropagation();
+  toggleSubmenu("theme");
+});
+
+languageSubmenuBtn.addEventListener("click", function(e) {
+  e.stopPropagation();
+  toggleSubmenu("language");
+});
+
+themeOptionBtns.forEach(function(btn) {
+  btn.addEventListener("click", function(e) {
+    e.stopPropagation();
+    const themeVal = btn.getAttribute("data-theme-value") || "system";
+    applyTheme(themeVal);
+    closeSubmenus();
+  });
+});
+
+languageOptionBtns.forEach(function(btn) {
+  btn.addEventListener("click", function(e) {
+    e.stopPropagation();
+    const langVal = btn.getAttribute("data-language-value") || "en";
+    applyLanguage(langVal);
+    closeSubmenus();
+  });
+});
+
+contextRouteBtns.forEach(function(btn) {
+  btn.addEventListener("click", function() {
+    const pageKey = btn.getAttribute("data-page") || "help";
+    const routePath = btn.getAttribute("data-route") || "/help";
+    closeAllMenus();
+    navigateTo(pageKey, routePath, false);
+  });
+});
+
+footerLinks.forEach(function(link) {
+  link.addEventListener("click", function() {
+    closeAllMenus();
+    const pageKey = link.getAttribute("data-page") || "about";
+    const routePath = link.getAttribute("data-route") || "/about";
+    navigateTo(pageKey, routePath, false);
+  });
+});
+
+document.addEventListener("click", function(e) {
+  const target = e.target;
+  if (
+    !settingsContextMenu.contains(target) &&
+    !themeSubmenu.contains(target) &&
+    !languageSubmenu.contains(target) &&
+    target !== settingsNavBtn &&
+    !settingsNavBtn.contains(target)
+  ) {
+    closeAllMenus();
+  }
+});
+
+window.addEventListener("resize", function() {
+  if (settingsContextMenu.classList.contains("open")) {
+    positionSettingsMenu();
+  }
+  if (activeSubmenu === "theme") {
+    positionSubmenu(themeSubmenu, themeSubmenuBtn);
+  } else if (activeSubmenu === "language") {
+    positionSubmenu(languageSubmenu, languageSubmenuBtn);
+  }
+});
+
+systemDarkQuery.addEventListener("change", function() {
+  if (selectedTheme === "system") {
+    applyTheme("system");
+  }
+});
+
+window.addEventListener("popstate", function() {
+  const pageKey = pageKeyFromPath(window.location.pathname);
+  const matchingNav = navItems.some(function(n) {
+    return n.getAttribute("data-page") === pageKey;
+  });
+  navItems.forEach(function(item) {
+    item.classList.toggle("active", matchingNav && item.getAttribute("data-page") === pageKey);
+  });
+  renderPageView(pageKey);
+});
+
+applyTheme("system");
+applyLanguage("en");
+const initialPage = pageKeyFromPath(window.location.pathname);
+const initialIsNav = navItems.some(function(n) {
+  return n.getAttribute("data-page") === initialPage;
+});
+navItems.forEach(function(item) {
+  item.classList.toggle("active", initialIsNav && item.getAttribute("data-page") === initialPage);
+});
+renderPageView(initialPage);
+</script>
+</body>
+</html>
